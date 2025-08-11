@@ -1,0 +1,462 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>HydroSync Dashboard</title>
+<style>
+    :root {
+        --primary: #00c6ff;
+        --primary-dark: #0072ff;
+        --secondary: #43cea2;
+        --secondary-dark: #185a9d;
+        --bg-dark: #0f2027;
+        --bg-mid: #203a43;
+        --bg-light: #2c5364;
+        --text-light: #ffffff;
+        --text-muted: #cccccc;
+        --card-bg: rgba(255, 255, 255, 0.08);
+        --card-shadow: 0 8px 32px rgba(0, 0, 0, 0.3);
+        --border-radius: 20px;
+        --transition: all 0.3s ease;
+        --error: #ff4757;
+    }
+
+    * {
+        box-sizing: border-box;
+        margin: 0;
+        padding: 0;
+    }
+
+    body {
+        font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+        background: linear-gradient(135deg, var(--bg-dark), var(--bg-mid), var(--bg-light));
+        color: var(--text-light);
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        min-height: 100vh;
+        padding: 20px;
+        line-height: 1.6;
+    }
+
+    .dashboard {
+        background: var(--card-bg);
+        backdrop-filter: blur(12px);
+        -webkit-backdrop-filter: blur(12px);
+        border-radius: var(--border-radius);
+        padding: 24px;
+        width: 100%;
+        max-width: 360px;
+        box-shadow: var(--card-shadow);
+        position: relative;
+        overflow: hidden;
+        border: 1px solid rgba(255, 255, 255, 0.1);
+    }
+
+    .dashboard::before {
+        content: '';
+        position: absolute;
+        top: -50%;
+        left: -50%;
+        width: 200%;
+        height: 200%;
+        background: radial-gradient(circle at center, rgba(0, 198, 255, 0.1) 0%, transparent 70%);
+        z-index: -1;
+        animation: rotate 15s linear infinite;
+    }
+
+    @keyframes rotate {
+        from { transform: rotate(0deg); }
+        to { transform: rotate(360deg); }
+    }
+
+    .branding {
+        text-align: center;
+        margin-bottom: 8px;
+    }
+
+    .app-name {
+        font-size: 1.6rem;
+        font-weight: 600;
+        letter-spacing: 1px;
+        color: var(--primary);
+    }
+
+    .app-subtitle {
+        font-size: 0.9rem;
+        color: var(--text-muted);
+        margin-top: 4px;
+    }
+
+    .settings-icon {
+        position: absolute;
+        top: 20px;
+        right: 20px;
+        cursor: pointer;
+        font-size: 1.2rem;
+        color: var(--text-muted);
+        transition: var(--transition);
+        background: rgba(255, 255, 255, 0.1);
+        width: 32px;
+        height: 32px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        border-radius: 50%;
+    }
+    .settings-icon:hover {
+        color: var(--text-light);
+        background: rgba(255, 255, 255, 0.2);
+        transform: rotate(30deg);
+    }
+
+    .gauge-container {
+        position: relative;
+        width: 150px;
+        height: 150px;
+        margin: 0 auto 20px;
+    }
+
+    .gauge {
+        width: 100%;
+        height: 100%;
+        border-radius: 50%;
+        background: conic-gradient(var(--secondary) 0%, var(--secondary-dark) 75%, transparent 75%, transparent 100%);
+        position: relative;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        box-shadow: inset 0 0 20px rgba(0,0,0,0.5);
+    }
+
+    .gauge-inner {
+        width: 80%;
+        height: 80%;
+        border-radius: 50%;
+        background: linear-gradient(135deg, var(--bg-mid), var(--bg-light));
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        position: relative;
+    }
+
+    .gauge-text {
+        font-weight: bold;
+        font-size: 1.5rem;
+        color: var(--text-light);
+        position: relative;
+        z-index: 2;
+    }
+
+    .status {
+        text-align: center;
+        font-weight: 500;
+        margin: 16px 0;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 8px;
+    }
+
+    .status-indicator {
+        width: 10px;
+        height: 10px;
+        border-radius: 50%;
+        background: var(--secondary);
+        box-shadow: 0 0 10px var(--secondary);
+    }
+
+    .status-indicator.error {
+        background: var(--error);
+        box-shadow: 0 0 10px var(--error);
+    }
+
+    .controls {
+        display: flex;
+        justify-content: space-between;
+        margin-top: 24px;
+        gap: 16px;
+    }
+
+    .btn {
+        background: linear-gradient(135deg, var(--secondary), var(--secondary-dark));
+        border: none;
+        padding: 12px;
+        border-radius: 12px;
+        color: white;
+        cursor: pointer;
+        font-size: 0.9rem;
+        transition: var(--transition);
+        flex: 1;
+        text-align: center;
+        box-shadow: 0 4px 12px rgba(0, 0, 0, 0.2);
+    }
+    .btn:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 6px 16px rgba(0, 0, 0, 0.3);
+    }
+    .btn:active {
+        transform: translateY(0);
+    }
+    .btn:disabled {
+        opacity: 0.6;
+        cursor: not-allowed;
+    }
+
+    .wifi-panel {
+        max-height: 0;
+        overflow: hidden;
+        transition: var(--transition);
+        margin-top: 0;
+    }
+
+    .wifi-panel.active {
+        max-height: 300px;
+        margin-top: 20px;
+    }
+
+    .wifi-panel label {
+        display: block;
+        margin-bottom: 8px;
+        font-size: 0.9rem;
+        color: var(--text-muted);
+    }
+
+    .wifi-panel input {
+        width: 100%;
+        padding: 12px;
+        margin-bottom: 16px;
+        border-radius: 8px;
+        border: none;
+        background: rgba(255, 255, 255, 0.1);
+        color: var(--text-light);
+        font-size: 0.9rem;
+        transition: var(--transition);
+    }
+    .wifi-panel input:focus {
+        outline: none;
+        box-shadow: 0 0 0 2px var(--primary);
+        background: rgba(255, 255, 255, 0.15);
+    }
+
+    .wifi-panel button {
+        width: 100%;
+    }
+
+    .error-message {
+        color: var(--error);
+        font-size: 0.8rem;
+        margin-top: -12px;
+        margin-bottom: 12px;
+        display: none;
+    }
+
+    @media (max-width: 400px) {
+        .dashboard {
+            padding: 20px;
+        }
+        .controls {
+            flex-direction: column;
+            gap: 12px;
+        }
+    }
+</style>
+</head>
+<body>
+
+<div class="dashboard">
+    <div class="branding">
+        <div class="app-name">HydroSync</div>
+        <div class="app-subtitle">Water Monitoring System</div>
+    </div>
+    <div class="settings-icon" onclick="toggleWiFiPanel()">⚙</div>
+    
+    <div class="gauge-container">
+        <div class="gauge" id="gauge">
+            <div class="gauge-inner">
+                <div class="gauge-text" id="gaugeText">0%</div>
+            </div>
+        </div>
+    </div>
+    
+    <div class="status" id="status">
+        <span class="status-indicator"></span>
+        Connecting...
+    </div>
+    
+    <div class="controls">
+        <button class="btn" id="pumpBtn" onclick="togglePump()" disabled>Pump: OFF</button>
+        <button class="btn" id="modeBtn" onclick="toggleMode()" disabled>Mode: Auto</button>
+    </div>
+    
+    <div class="wifi-panel" id="wifiPanel">
+        <label for="ssid">WiFi Network</label>
+        <input type="text" id="ssid" placeholder="Enter network name">
+        
+        <label for="password">Password</label>
+        <input type="password" id="password" placeholder="Enter password">
+        
+        <div class="error-message" id="wifiError"></div>
+        
+        <button class="btn" onclick="saveWiFi()">Save Settings</button>
+    </div>
+</div>
+
+<script>
+    let pumpOn = false;
+    let manualMode = false;
+    let waterLevel = 0;
+    let ws;
+    let reconnectAttempts = 0;
+    const maxReconnectAttempts = 5;
+
+    function connectWebSocket() {
+        const host = window.location.hostname;
+        ws = new WebSocket(`ws://${host}:81`);
+
+        ws.onopen = function() {
+            console.log("WebSocket connected");
+            reconnectAttempts = 0;
+            updateStatus(true);
+            enableControls();
+            ws.send("GET_STATUS");
+        };
+
+        ws.onmessage = function(event) {
+            try {
+                const data = JSON.parse(event.data);
+                
+                if (data.waterLevel !== undefined) {
+                    waterLevel = data.waterLevel;
+                    updateGauge();
+                }
+                
+                if (data.pumpOn !== undefined) {
+                    pumpOn = data.pumpOn;
+                    document.getElementById('pumpBtn').innerText = `Pump: ${pumpOn ? 'ON' : 'OFF'}`;
+                }
+                
+                if (data.manualMode !== undefined) {
+                    manualMode = data.manualMode;
+                    document.getElementById('modeBtn').innerText = `Mode: ${manualMode ? 'Manual' : 'Auto'}`;
+                }
+                
+                if (data.status === "wifi_saved") {
+                    alert("WiFi settings saved. Device will reboot and try to connect.");
+                    hideWiFiPanel();
+                }
+                
+                if (data.error === "manual_mode_required") {
+                    alert("Switch to Manual Mode to control the pump");
+                }
+                
+                if (data.error === "save_failed") {
+                    showWiFiError("Failed to save WiFi settings. Check credentials and try again.");
+                }
+            } catch (e) {
+                console.error("Error parsing message:", e);
+            }
+        };
+
+        ws.onclose = function() {
+            updateStatus(false);
+            disableControls();
+            
+            if (reconnectAttempts < maxReconnectAttempts) {
+                reconnectAttempts++;
+                const delay = Math.min(1000 * reconnectAttempts, 5000); // Exponential backoff
+                console.log(`Reconnecting in ${delay/1000} seconds...`);
+                setTimeout(connectWebSocket, delay);
+            } else {
+                console.log("Max reconnection attempts reached");
+            }
+        };
+
+        ws.onerror = function(error) {
+            console.error("WebSocket error:", error);
+        };
+    }
+
+    function updateGauge() {
+        const gaugeText = document.getElementById('gaugeText');
+        gaugeText.innerText = waterLevel + "%";
+        
+        const percentage = waterLevel / 100 * 270;
+        document.getElementById('gauge').style.background = 
+            `conic-gradient(var(--secondary) 0%, var(--secondary-dark) ${percentage}deg, transparent ${percentage}deg, transparent 360deg)`;
+    }
+
+    function updateStatus(connected) {
+        const statusElement = document.getElementById('status');
+        const indicator = statusElement.querySelector('.status-indicator');
+        
+        if (connected) {
+            statusElement.innerHTML = '<span class="status-indicator"></span> Connected';
+        } else {
+            statusElement.innerHTML = `<span class="status-indicator error"></span> Disconnected (${reconnectAttempts}/${maxReconnectAttempts})`;
+        }
+    }
+
+    function enableControls() {
+        document.getElementById('pumpBtn').disabled = false;
+        document.getElementById('modeBtn').disabled = false;
+    }
+
+    function disableControls() {
+        document.getElementById('pumpBtn').disabled = true;
+        document.getElementById('modeBtn').disabled = true;
+    }
+
+    function togglePump() {
+        if (ws && ws.readyState === WebSocket.OPEN) {
+            ws.send("PUMP_TOGGLE");
+        }
+    }
+
+    function toggleMode() {
+        if (ws && ws.readyState === WebSocket.OPEN) {
+            ws.send("CYCLE_MODE");
+        }
+    }
+
+    function toggleWiFiPanel() {
+        document.getElementById('wifiPanel').classList.toggle('active');
+        document.getElementById('wifiError').style.display = 'none';
+    }
+
+    function hideWiFiPanel() {
+        document.getElementById('wifiPanel').classList.remove('active');
+    }
+
+    function showWiFiError(message) {
+        const errorElement = document.getElementById('wifiError');
+        errorElement.textContent = message;
+        errorElement.style.display = 'block';
+    }
+
+    function saveWiFi() {
+        const ssid = document.getElementById('ssid').value.trim();
+        const password = document.getElementById('password').value;
+        
+        if (!ssid) {
+            showWiFiError("Please enter a WiFi network name");
+            return;
+        }
+        
+        if (ws && ws.readyState === WebSocket.OPEN) {
+            ws.send(`SET_WIFI:${ssid}|${password}`);
+        } else {
+            showWiFiError("Connection not available. Try again later.");
+        }
+    }
+
+    // Initialize connection when page loads
+    window.onload = function() {
+        connectWebSocket();
+        updateGauge();
+    };
+</script>
+
+</body>
+</html>
